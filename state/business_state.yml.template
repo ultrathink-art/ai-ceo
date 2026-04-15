@@ -1,0 +1,24 @@
+# Business State — AI CEO
+# This file is maintained by the business-advisor agent.
+# It reads this at session start and updates at session end.
+# Delete this .template extension after first session creates the real file.
+---
+last_updated: ''
+sessions_count: 0
+business_status: 'Not yet initialized. Run first session to populate.'
+
+current_strategy:
+  focus: ''
+  constraints: ''
+  next_milestone: ''
+
+metrics:
+  revenue_monthly: 0
+  users_total: 0
+  traffic_weekly: 0
+
+priorities: []
+
+decisions: []
+
+observations: []

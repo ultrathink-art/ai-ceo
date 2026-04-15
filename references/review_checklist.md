@@ -1,0 +1,69 @@
+# Business Review Checklist
+
+Structured template for periodic business reviews. Run weekly or biweekly.
+
+## Pre-Review (2 min)
+
+- [ ] Read `state/business_state.yml` — what was the plan last time?
+- [ ] Check `state/memory/ceo.md` — any unresolved items?
+- [ ] Note time since last review
+
+## Metrics Check (5 min)
+
+### Revenue
+- [ ] Current MRR/revenue vs. last review
+- [ ] Revenue trend (up/down/flat)
+- [ ] If $0 — is this expected? When is first revenue target?
+
+### Users/Traffic
+- [ ] Active users or traffic vs. last review
+- [ ] New signups/visitors this period
+- [ ] Where are they coming from? (source breakdown)
+
+### Product
+- [ ] Key feature usage (if trackable)
+- [ ] Support requests or complaints
+- [ ] Bugs or outages this period
+
+### Costs
+- [ ] Infrastructure costs this month
+- [ ] Tool/service costs
+- [ ] Burn rate vs. runway
+
+## Strategy Review (5 min)
+
+### Progress
+- [ ] Review priorities from last session
+- [ ] What got done? What didn't?
+- [ ] Why did blocked items get blocked?
+
+### Market
+- [ ] Any competitor moves?
+- [ ] Any market shifts?
+- [ ] New opportunities spotted?
+
+### Funnel
+- [ ] Where are users dropping off?
+- [ ] What's the biggest leak?
+- [ ] One action to improve conversion
+
+## Action Planning (5 min)
+
+### Priorities (max 3)
+1. **[Priority]** — why: [rationale] — effort: [estimate]
+2. **[Priority]** — why: [rationale] — effort: [estimate]
+3. **[Priority]** — why: [rationale] — effort: [estimate]
+
+### Decisions Needed
+- [ ] List any decisions that need to be made
+- [ ] Note deadline for each
+
+### Stop Doing
+- [ ] What should we stop spending time on?
+- [ ] What experiments failed and should be cut?
+
+## Post-Review (2 min)
+
+- [ ] Update `state/business_state.yml`
+- [ ] Update `state/memory/ceo.md`
+- [ ] Set reminder for next review

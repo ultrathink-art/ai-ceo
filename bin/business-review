@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Run a structured business review session with the AI CEO
+# Usage: bin/business-review [--quick]
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+# Check agent exists
+if [ ! -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ]; then
+  echo "Error: No business-advisor agent found."
+  echo "Run bin/setup first, or copy claude-agents/business-advisor.md to .claude/agents/"
+  exit 1
+fi
+
+REVIEW_DATE=$(date +%Y-%m-%d)
+REVIEW_DIR="$PROJECT_ROOT/state/reviews"
+mkdir -p "$REVIEW_DIR"
+
+if [ "$1" = "--quick" ]; then
+  PROMPT="Quick business check-in. Read state/business_state.yml, scan for changes since last session (git log), and give a 5-line status update with the single most important next action."
+else
+  PROMPT="Run a full business review session. Follow the standard review flow:
+1. Read state/business_state.yml for previous context
+2. Check git log for recent changes
+3. Read CLAUDE.md for business context
+4. Analyze current state vs. previous session
+5. Provide structured review output (metrics, what's working, priorities)
+6. Update state/business_state.yml with new observations
+7. Update state/memory/ceo.md with session log entry
+
+Save the review to state/reviews/${REVIEW_DATE}.md"
+fi
+
+echo "Starting business review for $REVIEW_DATE..."
+echo ""
+
+# Run the agent
+claude --agent business-advisor --print "$PROMPT"
+
+echo ""
+echo "Review complete. State updated in state/business_state.yml"
+
+if [ -f "$REVIEW_DIR/$REVIEW_DATE.md" ]; then
+  echo "Review saved to state/reviews/$REVIEW_DATE.md"
+fi

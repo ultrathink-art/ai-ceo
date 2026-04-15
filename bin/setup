@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# AI CEO Setup Wizard
+# Walks through initial configuration for the business advisor agent
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_DIR="$(dirname "$SCRIPT_DIR")"
+
+echo "================================================"
+echo "  AI CEO — Business Advisor Setup"
+echo "================================================"
+echo ""
+
+# Check if we're in a git repo
+if ! git rev-parse --git-dir > /dev/null 2>&1; then
+  echo "Error: Not in a git repository."
+  echo "Run this from the root of your project."
+  exit 1
+fi
+
+PROJECT_ROOT="$(git rev-parse --show-toplevel)"
+
+echo "Project root: $PROJECT_ROOT"
+echo ""
+
+# Step 1: Install agent definition
+echo "Step 1/4: Installing agent definition..."
+mkdir -p "$PROJECT_ROOT/.claude/agents"
+if [ -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ]; then
+  echo "  Agent definition already exists. Overwrite? (y/N)"
+  read -r overwrite
+  if [ "$overwrite" != "y" ] && [ "$overwrite" != "Y" ]; then
+    echo "  Skipped."
+  else
+    cp "$REPO_DIR/claude-agents/business-advisor.md" "$PROJECT_ROOT/.claude/agents/business-advisor.md"
+    echo "  Installed .claude/agents/business-advisor.md"
+  fi
+else
+  cp "$REPO_DIR/claude-agents/business-advisor.md" "$PROJECT_ROOT/.claude/agents/business-advisor.md"
+  echo "  Installed .claude/agents/business-advisor.md"
+fi
+
+# Step 2: Create state directory
+echo ""
+echo "Step 2/4: Creating state directory..."
+mkdir -p "$PROJECT_ROOT/state/memory"
+if [ ! -f "$PROJECT_ROOT/state/memory/ceo.md" ]; then
+  cat > "$PROJECT_ROOT/state/memory/ceo.md" << 'MEMORY'
+# Business Advisor Memory
+
+## Learnings
+
+## Decisions
+
+## Session Log
+MEMORY
+  echo "  Created state/memory/ceo.md"
+else
+  echo "  Memory file already exists. Skipped."
+fi
+
+# Step 3: Add business context to CLAUDE.md
+echo ""
+echo "Step 3/4: Business context..."
+if [ -f "$PROJECT_ROOT/CLAUDE.md" ]; then
+  if grep -q "Business Context" "$PROJECT_ROOT/CLAUDE.md" 2>/dev/null; then
+    echo "  CLAUDE.md already has Business Context section. Skipped."
+  else
+    echo "  Your CLAUDE.md exists but has no Business Context section."
+    echo "  Add one? (Y/n)"
+    read -r add_context
+    if [ "$add_context" != "n" ] && [ "$add_context" != "N" ]; then
+      cat >> "$PROJECT_ROOT/CLAUDE.md" << 'CONTEXT'
+
+## Business Context
+
+<!-- Fill in your business details. The AI CEO reads this at every session. -->
+
+- **Product:** [What you're building — 1 sentence]
+- **Stage:** [idea | building | launched | growing]
+- **Revenue:** [$0 | $X MRR | $X ARR]
+- **Users:** [count or "pre-launch"]
+- **Target audience:** [Who buys this]
+- **Business model:** [SaaS | e-commerce | marketplace | freemium | ads | other]
+- **Goal (90 days):** [What success looks like]
+- **Biggest challenge:** [The #1 thing blocking progress]
+- **Tech stack:** [Languages, frameworks, infra]
+- **Deploy:** [How you ship — Vercel, AWS, Railway, etc.]
+CONTEXT
+      echo "  Added Business Context template to CLAUDE.md"
+      echo "  >> Edit CLAUDE.md to fill in your details"
+    fi
+  fi
+else
+  echo "  No CLAUDE.md found. Create one with business context? (Y/n)"
+  read -r create_claude
+  if [ "$create_claude" != "n" ] && [ "$create_claude" != "N" ]; then
+    cat > "$PROJECT_ROOT/CLAUDE.md" << 'CLAUDEMD'
+# Project Instructions
+
+## Business Context
+
+<!-- Fill in your business details. The AI CEO reads this at every session. -->
+
+- **Product:** [What you're building — 1 sentence]
+- **Stage:** [idea | building | launched | growing]
+- **Revenue:** [$0 | $X MRR | $X ARR]
+- **Users:** [count or "pre-launch"]
+- **Target audience:** [Who buys this]
+- **Business model:** [SaaS | e-commerce | marketplace | freemium | ads | other]
+- **Goal (90 days):** [What success looks like]
+- **Biggest challenge:** [The #1 thing blocking progress]
+- **Tech stack:** [Languages, frameworks, infra]
+- **Deploy:** [How you ship — Vercel, AWS, Railway, etc.]
+CLAUDEMD
+    echo "  Created CLAUDE.md with business context template"
+    echo "  >> Edit CLAUDE.md to fill in your details"
+  fi
+fi
+
+# Step 4: Install review script
+echo ""
+echo "Step 4/4: Installing review script..."
+mkdir -p "$PROJECT_ROOT/bin"
+if [ ! -f "$PROJECT_ROOT/bin/business-review" ]; then
+  cp "$REPO_DIR/bin/business-review" "$PROJECT_ROOT/bin/business-review"
+  chmod +x "$PROJECT_ROOT/bin/business-review"
+  echo "  Installed bin/business-review"
+else
+  echo "  bin/business-review already exists. Skipped."
+fi
+
+# Done
+echo ""
+echo "================================================"
+echo "  Setup complete!"
+echo "================================================"
+echo ""
+echo "Next steps:"
+echo "  1. Edit CLAUDE.md — fill in your business details"
+echo "  2. Run your first review:"
+echo "     claude --agent business-advisor"
+echo "  3. Or use the review script:"
+echo "     bin/business-review"
+echo ""
+echo "  Add state/ to .gitignore if you don't want"
+echo "  to track business state in version control."
+echo ""

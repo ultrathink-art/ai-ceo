@@ -1,0 +1,71 @@
+# Decision Framework
+
+A structured approach to evaluating business decisions. The business advisor uses this framework internally, but you can also use it directly.
+
+## Quick Decision Matrix
+
+For any decision, score each option 1-5 on four dimensions:
+
+| Dimension | Question | Weight |
+|-----------|----------|--------|
+| **Impact** | How much does this move the needle? | High |
+| **Effort** | How long/expensive to implement? | Medium |
+| **Risk** | What could go wrong? | Medium |
+| **Reversibility** | How easily can we undo this? | Low |
+
+**Score = (Impact × 2) - Effort - Risk + Reversibility**
+
+Higher score = stronger option. Ties go to the more reversible choice.
+
+## Decision Types
+
+### Type 1: One-Way Doors
+Decisions that are hard to reverse. Spend more time on these.
+- Pricing model changes (free → paid)
+- Platform/stack migrations
+- Hiring / partnerships
+- Major feature rewrites
+
+**Process:** Write a 1-page brief. Sleep on it. Get external input.
+
+### Type 2: Two-Way Doors
+Decisions that are easy to reverse. Move fast on these.
+- Feature experiments
+- Marketing channel tests
+- UI/UX changes
+- Content strategy shifts
+
+**Process:** Decide in 5 minutes. Run for 2 weeks. Measure. Keep or revert.
+
+## Common Traps
+
+### Analysis Paralysis
+**Signal:** Researching the same decision for more than 2 sessions.
+**Fix:** Set a deadline. Make the decision with available information. You can adjust later.
+
+### Sunk Cost Fallacy
+**Signal:** "We already spent X on this, so we should keep going."
+**Fix:** Ask: "If I were starting fresh today, would I choose this?" If no, cut it.
+
+### Premature Optimization
+**Signal:** Optimizing conversion rate with 10 users. Tweaking pricing with 0 customers.
+**Fix:** Get to 100 users/customers first. Optimize after you have signal.
+
+### Feature Creep
+**Signal:** Building feature #15 when feature #1 doesn't have product-market fit.
+**Fix:** List the 3 things that matter most. Cut everything else until those work.
+
+### Shiny Object Syndrome
+**Signal:** Pivoting strategy every week based on the latest trend.
+**Fix:** Commit to a strategy for 30 days minimum. Review monthly, not daily.
+
+## Strategic Decision Checklist
+
+Before making a major decision:
+
+- [ ] What problem does this solve?
+- [ ] What evidence do I have that this problem matters?
+- [ ] What's the simplest version I could test?
+- [ ] What would failure look like? Can I afford that?
+- [ ] What am I saying "no" to by saying "yes" to this?
+- [ ] Would I still do this if it took 3x longer than expected?
