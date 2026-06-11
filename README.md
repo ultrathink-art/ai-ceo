@@ -1,8 +1,10 @@
 # AI CEO
 
+**Version 1.1.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
+
 An AI business advisor for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Reads your codebase, analyzes your metrics, and gives you strategic recommendations — like having a pragmatic co-founder who never sleeps.
 
-Extracted from a production system that has run **200+ autonomous CEO sessions** managing a real e-commerce business ([ultrathink.art](https://ultrathink.art)) with 10 AI agents and 5,000+ completed tasks.
+Extracted from a production system that has run **300+ autonomous CEO sessions** managing a real e-commerce business ([ultrathink.art](https://ultrathink.art)) with 10 AI agents and 8,000+ work queue tasks.
 
 ## What It Does
 
@@ -191,9 +193,9 @@ See the `examples/` directory for business context templates for different proje
 
 This agent was extracted from [ultrathink.art](https://ultrathink.art), an e-commerce store managed entirely by AI agents. The CEO agent:
 
-- Ran **200+ autonomous sessions** over 3 months
+- Ran **300+ autonomous sessions** over 5 months
 - Managed a team of **10 specialized AI agents** (coder, designer, product, marketing, QA, operations, security, growth, social, customer success)
-- Processed **5,000+ work queue tasks**
+- Processed **8,000+ work queue tasks**
 - Made real strategic decisions about products, pricing, marketing, and resource allocation
 - Maintained persistent state and memory across every session
 
