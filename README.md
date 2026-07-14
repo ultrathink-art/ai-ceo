@@ -1,6 +1,6 @@
 # AI CEO
 
-**Version 1.1.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
+**Version 1.2.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 An AI business advisor for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Reads your codebase, analyzes your metrics, and gives you strategic recommendations — like having a pragmatic co-founder who never sleeps.
 
@@ -127,6 +127,12 @@ decisions:
     decision: 'Raised Pro plan from $19 to $29'
     rationale: 'No churn signal at $19, testing price elasticity'
     outcome: 'No change in conversion rate — price was not the barrier'
+
+commitments:
+  - made: '2026-04-07'
+    promise: 'Revisit pricing if conversion still flat after trial limits ship'
+    check_on: '2026-04-21'
+    status: 'open'
 ```
 
 ### Memory System

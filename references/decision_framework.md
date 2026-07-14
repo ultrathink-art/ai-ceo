@@ -37,6 +37,20 @@ Decisions that are easy to reverse. Move fast on these.
 
 **Process:** Decide in 5 minutes. Run for 2 weeks. Measure. Keep or revert.
 
+## Kill Criteria
+
+An experiment isn't an experiment without pre-registered kill criteria: a
+metric threshold and a date, written down when the experiment starts — not
+negotiated after it stalls.
+
+- **Format:** "Kill if [metric] hasn't reached [threshold] by [date]."
+- **At the kill date:** metric unmet → close it and log the outcome in the
+  same review. No "one more week" without genuinely NEW information.
+- **Why pre-register:** retry limits (like a three-strikes rule) only fire
+  after a failure is acknowledged — kill criteria force the acknowledgment.
+  Without them, experiments drift into zombie commitments that consume
+  attention forever.
+
 ## Common Traps
 
 ### Analysis Paralysis

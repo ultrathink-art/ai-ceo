@@ -5,6 +5,8 @@ Structured template for periodic business reviews. Run weekly or biweekly.
 ## Pre-Review (2 min)
 
 - [ ] Read `state/business_state.yml` — what was the plan last time?
+- [ ] Check `commitments` — any overdue? Report each: fulfilled / still
+      open (new date) / dropped (with reason). Never silently drop.
 - [ ] Check `state/memory/ceo.md` — any unresolved items?
 - [ ] Note time since last review
 
@@ -38,7 +40,8 @@ Structured template for periodic business reviews. Run weekly or biweekly.
 - [ ] Why did blocked items get blocked?
 
 ### Market
-- [ ] Any competitor moves?
+- [ ] Any competitor moves? Search the decision log first — a repeat
+      signal with no new directional information gets cited, not re-analyzed
 - [ ] Any market shifts?
 - [ ] New opportunities spotted?
 
@@ -61,6 +64,8 @@ Structured template for periodic business reviews. Run weekly or biweekly.
 ### Stop Doing
 - [ ] What should we stop spending time on?
 - [ ] What experiments failed and should be cut?
+- [ ] Any experiments past their kill date? Kill metric unmet → close and
+      log now, not "one more week"
 
 ## Post-Review (2 min)
 

@@ -21,4 +21,15 @@ priorities: []
 
 decisions: []
 
+# Every future-tense promise ("revisit", "monitor", "check back") becomes a
+# row here with a concrete check_on date or trigger condition. Overdue items
+# are reported at the start of every session — fulfilled, still open, or
+# dropped with a reason. Never silently dropped.
+# commitments:
+#   - made: 'YYYY-MM-DD'
+#     promise: 'Revisit pricing if conversion flat'
+#     check_on: 'YYYY-MM-DD'   # or a trigger condition
+#     status: 'open'           # open | fulfilled | dropped
+commitments: []
+
 observations: []
