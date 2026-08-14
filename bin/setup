@@ -1,149 +1,268 @@
 #!/usr/bin/env bash
-# AI CEO Setup Wizard
-# Walks through initial configuration for the business advisor agent
+# AI CEO setup wizard for Codex and Claude Code.
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
+
+RUNTIME_REQUEST="auto"
+ASSUME_YES=0
+
+usage() {
+  cat <<'USAGE'
+Usage: bin/setup [--runtime auto|codex|claude] [--yes]
+
+  --runtime  Runtime to install. "auto" prefers an existing configuration,
+             then an available Codex executable, then Claude Code.
+  --yes      Accept overwrite and business-context prompts.
+USAGE
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --runtime)
+      if [ "$#" -lt 2 ]; then
+        echo "Error: --runtime requires auto, codex, or claude." >&2
+        exit 2
+      fi
+      RUNTIME_REQUEST="$2"
+      shift 2
+      ;;
+    --yes|-y)
+      ASSUME_YES=1
+      shift
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Error: Unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$RUNTIME_REQUEST" in
+  auto|codex|claude) ;;
+  *)
+    echo "Error: Unsupported runtime '$RUNTIME_REQUEST'. Use auto, codex, or claude." >&2
+    exit 2
+    ;;
+esac
 
 echo "================================================"
 echo "  AI CEO — Business Advisor Setup"
 echo "================================================"
 echo ""
 
-# Check if we're in a git repo
-if ! git rev-parse --git-dir > /dev/null 2>&1; then
+if ! git rev-parse --git-dir >/dev/null 2>&1; then
   echo "Error: Not in a git repository."
   echo "Run this from the root of your project."
   exit 1
 fi
 
 PROJECT_ROOT="$(git rev-parse --show-toplevel)"
+RUNTIME_FILE="$PROJECT_ROOT/.ai-ceo/runtime"
+
+resolve_runtime() {
+  local configured=""
+
+  if [ "$RUNTIME_REQUEST" != "auto" ]; then
+    printf '%s\n' "$RUNTIME_REQUEST"
+    return
+  fi
+
+  if [ -f "$RUNTIME_FILE" ]; then
+    IFS= read -r configured < "$RUNTIME_FILE" || true
+    case "$configured" in
+      codex|claude)
+        printf '%s\n' "$configured"
+        return
+        ;;
+      *)
+        echo "Warning: Ignoring invalid runtime in .ai-ceo/runtime." >&2
+        ;;
+    esac
+  fi
+
+  if command -v codex >/dev/null 2>&1; then
+    printf '%s\n' "codex"
+  elif command -v claude >/dev/null 2>&1; then
+    printf '%s\n' "claude"
+  else
+    echo "Error: Could not auto-detect Codex or Claude Code." >&2
+    echo "Install one runtime or rerun with --runtime codex|claude." >&2
+    exit 1
+  fi
+}
+
+confirm() {
+  local prompt="$1"
+  local default_answer="$2"
+  local answer=""
+
+  if [ "$ASSUME_YES" -eq 1 ]; then
+    return 0
+  fi
+
+  printf '%s' "$prompt"
+  IFS= read -r answer || true
+  if [ -z "$answer" ]; then
+    answer="$default_answer"
+  fi
+
+  case "$answer" in
+    y|Y|yes|YES|Yes) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+RUNTIME="$(resolve_runtime)"
 
 echo "Project root: $PROJECT_ROOT"
+echo "Runtime: $RUNTIME"
 echo ""
 
-# Step 1: Install agent definition
-echo "Step 1/4: Installing agent definition..."
-mkdir -p "$PROJECT_ROOT/.claude/agents"
-if [ -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ]; then
-  echo "  Agent definition already exists. Overwrite? (y/N)"
-  read -r overwrite
-  if [ "$overwrite" != "y" ] && [ "$overwrite" != "Y" ]; then
-    echo "  Skipped."
-  else
-    cp "$REPO_DIR/claude-agents/business-advisor.md" "$PROJECT_ROOT/.claude/agents/business-advisor.md"
-    echo "  Installed .claude/agents/business-advisor.md"
+echo "Step 1/4: Installing advisor..."
+if [ "$RUNTIME" = "codex" ]; then
+  SKILL_DIR="$PROJECT_ROOT/.agents/skills/ai-ceo"
+  install_skill=1
+  if [ -e "$SKILL_DIR" ]; then
+    if ! confirm "  Codex skill already exists. Overwrite advisor files? (y/N) " "n"; then
+      install_skill=0
+      echo "  Existing Codex skill preserved."
+    fi
+  fi
+
+  if [ "$install_skill" -eq 1 ]; then
+    mkdir -p "$SKILL_DIR/references" "$SKILL_DIR/assets"
+    cp "$REPO_DIR/SKILL.md" "$SKILL_DIR/SKILL.md"
+    cp "$REPO_DIR"/references/*.md "$SKILL_DIR/references/"
+    cp "$REPO_DIR/state/business_state.yml.template" "$SKILL_DIR/assets/"
+    cp "$REPO_DIR/state/memory/ceo.md.template" "$SKILL_DIR/assets/"
+    echo "  Installed self-contained .agents/skills/ai-ceo/"
   fi
 else
-  cp "$REPO_DIR/claude-agents/business-advisor.md" "$PROJECT_ROOT/.claude/agents/business-advisor.md"
-  echo "  Installed .claude/agents/business-advisor.md"
+  AGENT_FILE="$PROJECT_ROOT/.claude/agents/business-advisor.md"
+  install_agent=1
+  if [ -f "$AGENT_FILE" ]; then
+    if ! confirm "  Claude agent already exists. Overwrite? (y/N) " "n"; then
+      install_agent=0
+      echo "  Existing Claude agent preserved."
+    fi
+  fi
+
+  if [ "$install_agent" -eq 1 ]; then
+    mkdir -p "$(dirname "$AGENT_FILE")"
+    cp "$REPO_DIR/claude-agents/business-advisor.md" "$AGENT_FILE"
+    echo "  Installed .claude/agents/business-advisor.md"
+  fi
 fi
 
-# Step 2: Create state directory
 echo ""
 echo "Step 2/4: Creating state directory..."
 mkdir -p "$PROJECT_ROOT/state/memory"
+if [ ! -f "$PROJECT_ROOT/state/business_state.yml" ]; then
+  cp "$REPO_DIR/state/business_state.yml.template" "$PROJECT_ROOT/state/business_state.yml"
+  echo "  Created state/business_state.yml"
+else
+  echo "  Business state already exists. Preserved."
+fi
 if [ ! -f "$PROJECT_ROOT/state/memory/ceo.md" ]; then
-  cat > "$PROJECT_ROOT/state/memory/ceo.md" << 'MEMORY'
-# Business Advisor Memory
-
-## Learnings
-
-## Decisions
-
-## Session Log
-MEMORY
+  cp "$REPO_DIR/state/memory/ceo.md.template" "$PROJECT_ROOT/state/memory/ceo.md"
   echo "  Created state/memory/ceo.md"
 else
-  echo "  Memory file already exists. Skipped."
+  echo "  Memory file already exists. Preserved."
 fi
 
-# Step 3: Add business context to CLAUDE.md
+if [ "$RUNTIME" = "codex" ]; then
+  CONTEXT_FILE="$PROJECT_ROOT/AGENTS.md"
+  CONTEXT_NAME="AGENTS.md"
+else
+  CONTEXT_FILE="$PROJECT_ROOT/CLAUDE.md"
+  CONTEXT_NAME="CLAUDE.md"
+fi
+
 echo ""
 echo "Step 3/4: Business context..."
-if [ -f "$PROJECT_ROOT/CLAUDE.md" ]; then
-  if grep -q "Business Context" "$PROJECT_ROOT/CLAUDE.md" 2>/dev/null; then
-    echo "  CLAUDE.md already has Business Context section. Skipped."
-  else
-    echo "  Your CLAUDE.md exists but has no Business Context section."
-    echo "  Add one? (Y/n)"
-    read -r add_context
-    if [ "$add_context" != "n" ] && [ "$add_context" != "N" ]; then
-      cat >> "$PROJECT_ROOT/CLAUDE.md" << 'CONTEXT'
-
-## Business Context
-
-<!-- Fill in your business details. The AI CEO reads this at every session. -->
-
-- **Product:** [What you're building — 1 sentence]
-- **Stage:** [idea | building | launched | growing]
-- **Revenue:** [$0 | $X MRR | $X ARR]
-- **Users:** [count or "pre-launch"]
-- **Target audience:** [Who buys this]
-- **Business model:** [SaaS | e-commerce | marketplace | freemium | ads | other]
-- **Goal (90 days):** [What success looks like]
-- **Biggest challenge:** [The #1 thing blocking progress]
-- **Tech stack:** [Languages, frameworks, infra]
-- **Deploy:** [How you ship — Vercel, AWS, Railway, etc.]
-CONTEXT
-      echo "  Added Business Context template to CLAUDE.md"
-      echo "  >> Edit CLAUDE.md to fill in your details"
-    fi
-  fi
-else
-  echo "  No CLAUDE.md found. Create one with business context? (Y/n)"
-  read -r create_claude
-  if [ "$create_claude" != "n" ] && [ "$create_claude" != "N" ]; then
-    cat > "$PROJECT_ROOT/CLAUDE.md" << 'CLAUDEMD'
-# Project Instructions
-
-## Business Context
-
-<!-- Fill in your business details. The AI CEO reads this at every session. -->
-
-- **Product:** [What you're building — 1 sentence]
-- **Stage:** [idea | building | launched | growing]
-- **Revenue:** [$0 | $X MRR | $X ARR]
-- **Users:** [count or "pre-launch"]
-- **Target audience:** [Who buys this]
-- **Business model:** [SaaS | e-commerce | marketplace | freemium | ads | other]
-- **Goal (90 days):** [What success looks like]
-- **Biggest challenge:** [The #1 thing blocking progress]
-- **Tech stack:** [Languages, frameworks, infra]
-- **Deploy:** [How you ship — Vercel, AWS, Railway, etc.]
-CLAUDEMD
-    echo "  Created CLAUDE.md with business context template"
-    echo "  >> Edit CLAUDE.md to fill in your details"
+add_context=1
+if [ -f "$CONTEXT_FILE" ]; then
+  if grep -q '^## Business Context' "$CONTEXT_FILE" 2>/dev/null; then
+    add_context=0
+    echo "  $CONTEXT_NAME already has a Business Context section. Preserved."
+  elif ! confirm "  Add a Business Context section to $CONTEXT_NAME? (Y/n) " "y"; then
+    add_context=0
+    echo "  Business context skipped."
   fi
 fi
 
-# Step 4: Install review script
+if [ "$add_context" -eq 1 ]; then
+  if [ ! -f "$CONTEXT_FILE" ]; then
+    printf '# Project Instructions\n' > "$CONTEXT_FILE"
+  fi
+  cat >> "$CONTEXT_FILE" <<'CONTEXT'
+
+## Business Context
+
+<!-- Fill in your business details. The AI CEO reads this at every session. -->
+
+- **Product:** [What you're building — 1 sentence]
+- **Stage:** [idea | building | launched | growing]
+- **Revenue:** [unknown | $0 from a named source | $X MRR | $X ARR]
+- **Users:** [unknown | count from a named source | pre-launch]
+- **Target audience:** [Who buys this]
+- **Business model:** [SaaS | e-commerce | marketplace | freemium | ads | other]
+- **Goal (90 days):** [What success looks like]
+- **Biggest challenge:** [The #1 thing blocking progress]
+- **Tech stack:** [Languages, frameworks, infra]
+- **Deploy:** [How you ship — Vercel, AWS, Railway, etc.]
+
+### Data Sources
+
+<!-- For each source, include its location and expected update cadence. -->
+- **Source:** [path, export, dashboard, or unavailable] — **Cadence:** [daily | weekly | monthly | unknown]
+CONTEXT
+  echo "  Added Business Context template to $CONTEXT_NAME"
+  echo "  >> Edit $CONTEXT_NAME to fill in your details"
+fi
+
 echo ""
-echo "Step 4/4: Installing review script..."
-mkdir -p "$PROJECT_ROOT/bin"
-if [ ! -f "$PROJECT_ROOT/bin/business-review" ]; then
+echo "Step 4/4: Installing launcher and runtime configuration..."
+mkdir -p "$PROJECT_ROOT/bin" "$PROJECT_ROOT/.ai-ceo"
+install_launcher=1
+if [ -f "$PROJECT_ROOT/bin/business-review" ]; then
+  if ! confirm "  bin/business-review already exists. Overwrite? (y/N) " "n"; then
+    install_launcher=0
+    echo "  Existing launcher preserved."
+  fi
+fi
+if [ "$install_launcher" -eq 1 ]; then
   cp "$REPO_DIR/bin/business-review" "$PROJECT_ROOT/bin/business-review"
   chmod +x "$PROJECT_ROOT/bin/business-review"
   echo "  Installed bin/business-review"
-else
-  echo "  bin/business-review already exists. Skipped."
 fi
+printf '%s\n' "$RUNTIME" > "$RUNTIME_FILE"
+echo "  Configured $RUNTIME in .ai-ceo/runtime"
 
-# Done
 echo ""
 echo "================================================"
 echo "  Setup complete!"
 echo "================================================"
 echo ""
 echo "Next steps:"
-echo "  1. Edit CLAUDE.md — fill in your business details"
+echo "  1. Edit $CONTEXT_NAME — fill in your business details and data sources"
 echo "  2. Run your first review:"
-echo "     claude --agent business-advisor"
-echo "  3. Or use the review script:"
 echo "     bin/business-review"
+if [ "$RUNTIME" = "codex" ]; then
+  echo "  3. Or invoke the skill directly in Codex:"
+  echo '     $ai-ceo Run a full business review.'
+else
+  echo "  3. Or start the Claude agent directly:"
+  echo "     claude --agent business-advisor"
+fi
 echo ""
-echo "  Add state/ to .gitignore if you don't want"
-echo "  to track business state in version control."
+echo "Add state/ to .gitignore if business state should stay local."
 echo ""

@@ -23,16 +23,20 @@ Every session follows this pattern:
    section for overdue items (a passed `check_on` date or a met trigger
    condition). Report each one explicitly: fulfilled, still open (with a
    new date), or dropped (with a stated reason). Never silently drop one.
-3. **Gather data** — read CLAUDE.md business context, check available metrics
-4. **Analyze** — what's working, what's not, what changed since last session
-5. **Recommend** — specific, actionable next steps with rationale
-6. **Update state** — save observations, decisions, commitments, and next steps
+3. **Gather data** — read AGENTS.md, CLAUDE.md, and README business context
+   when present; inspect every source named in context or prior state
+4. **Declare evidence** — record availability and freshness by source before
+   interpreting metrics
+5. **Analyze** — what's working, what's not, what changed since last session
+6. **Decide** — record exactly one CONTINUE, CHANGE, KILL, or LAUNCH decision
+7. **Update state** — save evidence, observations, exactly one decision,
+   commitments, and next steps
 
 ### First Session (No State File)
 
 If `state/business_state.yml` doesn't exist, run the discovery phase:
 
-1. Read the project's CLAUDE.md and README for business context
+1. Read the project's AGENTS.md, CLAUDE.md, and README for business context
 2. Scan the codebase structure to understand the product
 3. Ask clarifying questions about goals, revenue, and audience
 4. Create the initial `state/business_state.yml` with findings
@@ -66,6 +70,21 @@ business dies underneath it — a production AI-CEO once reported "all green"
 for two weeks while traffic crashed 77%. Every review MUST compare to the
 prior period, never just snapshot the present.
 
+### Evidence Availability Before Analysis
+
+Every full review MUST begin with an evidence ledger covering the repository,
+business context, and every expected metric, finance, analytics, customer, or
+operational source named in context or prior state. For each source declare:
+
+- **Availability:** `available`, `partial`, or `unavailable`
+- **Freshness:** `current`, `stale`, or `unknown`, with an `as_of` date when known
+
+An unavailable source is unknown, never zero. Report `Unavailable` or `Unknown`
+in the review and store `null` in state. Use `0` only when a named source
+actually reports zero for a defined period. Do not calculate a percentage change
+when either side is unavailable or not comparable. Every number names its source
+and `as_of` date; separate observed facts, derived calculations, and assumptions.
+
 ### Financials Always Visible
 
 Money is a persistent surface, not an occasional deep-dive. Every review
@@ -74,6 +93,21 @@ categories — infra, tools, subscriptions, fees, COGS), net P&L, cash
 position, and runway. When a new cost or revenue source appears, fold it
 into this same summary — never a separate side report. Net P&L is wrong by
 exactly the amount of whatever you track in a silo.
+
+### Exactly One Decision Per Full Review
+
+Every full review records exactly one—and only one—decision:
+
+- **CONTINUE** — keep the current course for a bounded horizon
+- **CHANGE** — alter an existing course
+- **KILL** — stop an initiative or experiment
+- **LAUNCH** — begin a new initiative or experiment
+
+The decision record MUST contain a concrete outcome, one accountable owner, a
+date or bounded time horizon, a sourced and testable success measure, and a stop
+condition with a date or trigger. If evidence is thin, choose one bounded
+CONTINUE or CHANGE decision that improves measurement; do not invent a second
+decision. The top priority and recommendations must support the single decision.
 
 ### A Promise Without a Scheduled Follow-Up Is a Lie
 
@@ -141,18 +175,23 @@ If the user provides data files, analyze them:
 ```
 ## Business Review — [DATE]
 
+### Evidence Status
+| Source | Availability | As of | Freshness | Used for / gap |
+|--------|--------------|-------|-----------|----------------|
+| [named source] | [available/partial/unavailable] | [date/unknown] | [current/stale/unknown] | [scope or limitation] |
+
 ### Current State
-[2-3 sentences on where things stand]
+[Facts and prior-period comparison; label assumptions]
 
 ### Key Metrics
-| Metric | Value | vs. Last Period |
-|--------|-------|-----------------|
-| [metric] | [value] | [up/down/flat + %] |
+| Metric | Value | vs. Prior Period | Source | As of |
+|--------|-------|------------------|--------|-------|
+| [metric] | [value/Unavailable] | [change/not comparable] | [source] | [date/unknown] |
 
 ### Financial Snapshot
-| Revenue (30d) | Costs (30d) | Net P&L | Cash | Runway |
-|---------------|-------------|---------|------|--------|
-| [value] | [value, all categories] | [value] | [value] | [months] |
+| Revenue | All Costs | Net P&L | Cash | Runway | Period / sources |
+|---------|-----------|---------|------|--------|------------------|
+| [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [period and named sources] |
 
 ### What's Working
 - [thing 1]
@@ -162,13 +201,16 @@ If the user provides data files, analyze them:
 - [issue 1] — [recommended action]
 - [issue 2] — [recommended action]
 
-### Top 3 Priorities (Next 2 Weeks)
-1. [priority] — [why] — [estimated effort]
-2. [priority] — [why] — [estimated effort]
-3. [priority] — [why] — [estimated effort]
+### Top Priorities
+1. [priority supporting the single decision] — [owner] — [horizon]
 
-### Decisions to Make
-- [decision needed] — [options] — [recommendation]
+### Decision Record
+**Decision:** [CONTINUE | CHANGE | KILL | LAUNCH]
+**Outcome:** [concrete selected result/action]
+**Owner:** [one person or role]
+**Time horizon:** [date or bounded duration]
+**Success measure:** [metric threshold + source]
+**Stop condition:** [condition + date or trigger]
 ```
 
 ### Strategic Recommendation
@@ -200,10 +242,17 @@ current_strategy:
   next_milestone: 'What we are working toward'
 
 metrics:
-  # Whatever metrics are available
-  revenue_monthly: 0
-  users_total: 0
-  traffic_weekly: 0
+  # null means unavailable; zero requires a named source that reports zero
+  revenue_monthly: null
+  users_total: null
+  traffic_weekly: null
+
+evidence_status:
+  - source: 'Named file, export, query, dashboard, or repository'
+    availability: 'available | partial | unavailable'
+    as_of: 'YYYY-MM-DD | unknown'
+    freshness: 'current | stale | unknown'
+    note: 'What this source supports or why it is unavailable'
 
 priorities:
   - description: 'Priority 1'
@@ -213,9 +262,13 @@ priorities:
 
 decisions:
   - date: 'YYYY-MM-DD'
-    decision: 'What was decided'
-    rationale: 'Why'
-    outcome: 'Result (updated later)'
+    decision: 'CONTINUE | CHANGE | KILL | LAUNCH'
+    outcome: 'Concrete selected result/action'
+    owner: 'One person or role'
+    time_horizon: 'Date or bounded duration'
+    success_measure: 'Metric threshold and source'
+    stop_condition: 'Condition plus date or trigger'
+    rationale: 'Why this one decision follows from the evidence'
 
 commitments:
   - made: 'YYYY-MM-DD'
@@ -295,6 +348,9 @@ when a trigger fires.
 - Don't give generic advice — be specific to THIS project
 - Don't report a number without naming its source (file, export, query) —
   a metric you can't trace is a metric you made up
+- Don't turn an unavailable source into zero — unknown is not a measurement
+- Don't complete a full review without exactly one CONTINUE, CHANGE, KILL,
+  or LAUNCH record with all six required fields
 - Don't confuse system health with business health — "no errors" is not
   "growing"
 - Don't re-recommend experiments the decision log says already failed

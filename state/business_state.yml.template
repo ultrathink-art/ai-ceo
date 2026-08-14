@@ -13,12 +13,34 @@ current_strategy:
   next_milestone: ''
 
 metrics:
-  revenue_monthly: 0
-  users_total: 0
-  traffic_weekly: 0
+  # null means unavailable. Use 0 only when a named source reports zero for
+  # the metric's defined period.
+  revenue_monthly: null
+  users_total: null
+  traffic_weekly: null
+
+# Every full review declares availability and freshness for every expected
+# source before interpreting metrics. An unavailable source remains null/unknown.
+evidence_status:
+  - source: 'repository'
+    availability: 'available'  # available | partial | unavailable
+    as_of: ''                  # YYYY-MM-DD | unknown
+    freshness: 'unknown'       # current | stale | unknown
+    note: 'Code and git history; not proof of revenue, traffic, or customers.'
 
 priorities: []
 
+# Append exactly one record per full review. Recommendations and priorities are
+# supporting actions, not additional decisions.
+# decisions:
+#   - date: 'YYYY-MM-DD'
+#     decision: 'CONTINUE'     # CONTINUE | CHANGE | KILL | LAUNCH
+#     outcome: 'Concrete selected result or action'
+#     owner: 'One person or role'
+#     time_horizon: 'YYYY-MM-DD or bounded duration'
+#     success_measure: 'Metric threshold and named source'
+#     stop_condition: 'Condition plus date or trigger'
+#     rationale: 'Why this one decision follows from the evidence'
 decisions: []
 
 # Every future-tense promise ("revisit", "monitor", "check back") becomes a

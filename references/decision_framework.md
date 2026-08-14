@@ -37,6 +37,30 @@ Decisions that are easy to reverse. Move fast on these.
 
 **Process:** Decide in 5 minutes. Run for 2 weeks. Measure. Keep or revert.
 
+## Full-Review Decision Rule
+
+Every full business review ends with exactly one decision label:
+
+| Label | Use when |
+|-------|----------|
+| **CONTINUE** | Keep the current course for a bounded horizon |
+| **CHANGE** | Alter an existing course based on evidence or an evidence gap |
+| **KILL** | Stop an initiative whose stop condition fired or premise failed |
+| **LAUNCH** | Begin a new initiative with an owner and measurement plan |
+
+The decision is incomplete unless it records all six fields:
+
+1. **Decision** — CONTINUE, CHANGE, KILL, or LAUNCH
+2. **Outcome** — the concrete result or action selected
+3. **Owner** — one accountable person or role
+4. **Time horizon** — a date or bounded duration
+5. **Success measure** — a sourced, testable threshold
+6. **Stop condition** — the condition and date/trigger that ends or revisits it
+
+Thin or stale evidence is not permission to make multiple hedge decisions. Choose
+one bounded decision that either preserves the course or improves measurement.
+Recommendations and priorities support that decision; they are not extra decisions.
+
 ## Kill Criteria
 
 An experiment isn't an experiment without pre-registered kill criteria: a
@@ -83,3 +107,6 @@ Before making a major decision:
 - [ ] What would failure look like? Can I afford that?
 - [ ] What am I saying "no" to by saying "yes" to this?
 - [ ] Would I still do this if it took 3x longer than expected?
+- [ ] Which named source supports the premise, and how fresh is it?
+- [ ] Is any unavailable value being mistaken for zero?
+- [ ] Does the record have exactly one label and all six required fields?

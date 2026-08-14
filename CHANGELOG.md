@@ -3,6 +3,38 @@
 All notable changes to AI CEO are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — 2026-08-14
+
+### Added
+- **First-class Codex runtime support from internal dogfooding.** Ultrathink's
+  production agents moved to Codex on 2026-08-07, exposing that the reusable
+  package still installed and launched only Claude Code. `bin/setup` now accepts
+  `--runtime auto|codex|claude`, persists the selection in `.ai-ceo/runtime`,
+  and keeps the existing Claude agent path compatible.
+- Codex installs are self-contained under `.agents/skills/ai-ceo/`: `SKILL.md`,
+  all review references, and the state/memory assets it needs are copied together.
+  `bin/business-review` invokes the skill explicitly with `$ai-ceo` through
+  noninteractive `codex exec --sandbox workspace-write`.
+- Shell regression coverage for runtime selection, invalid arguments, launcher
+  branching, exact Codex/Claude invocation, self-contained install contents,
+  content invariants, and drift between the two shipped Claude agent copies.
+- Clean-install verification in temporary git repositories for both Codex and
+  Claude Code paths.
+
+### Changed
+- **Evidence is now a declared input, not an implicit assumption.** Every full
+  review records availability and freshness by expected source. Unavailable data
+  remains `Unavailable`/`null`; zero is allowed only when a named source reports
+  zero for a defined period.
+- **Every full review now makes exactly one accountable decision.** The advisor
+  must record one `CONTINUE`, `CHANGE`, `KILL`, or `LAUNCH` outcome with one owner,
+  a bounded time horizon, sourced success measure, and stop condition.
+- Updated the Codex skill, both Claude agent copies, decision framework, review
+  checklist, business-context template, state/memory templates, output format,
+  setup guide, and README together so installed runtimes follow the same policy.
+- Synced the skill's origin figures to the repository's previously verified
+  300+ autonomous sessions and 8,000+ work-queue tasks; no new count was invented.
+
 ## [1.2.0] — 2026-07-14
 
 ### Changed

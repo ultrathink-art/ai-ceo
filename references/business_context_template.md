@@ -36,11 +36,11 @@ Add this section to your project's CLAUDE.md. The business advisor reads it at e
 - **Unit economics:** [CAC, LTV, margin if known]
 
 ### Current Metrics
-- **Revenue:** [$X MRR | $0]
-- **Users/Customers:** [count]
-- **Traffic:** [weekly visitors]
-- **Conversion rate:** [visitor → signup → paid, if known]
-- **Churn:** [monthly %, if applicable]
+- **Revenue:** [unknown | $X MRR | $0 reported by named source]
+- **Users/Customers:** [unknown | count from named source]
+- **Traffic:** [unknown | weekly visitors from named source]
+- **Conversion rate:** [unknown | visitor → signup → paid]
+- **Churn:** [unknown | monthly %, if applicable]
 
 ### Strategy
 - **90-day goal:** [What success looks like]
@@ -49,10 +49,11 @@ Add this section to your project's CLAUDE.md. The business advisor reads it at e
 - **Distribution channels:** [How users find you — SEO, social, ads, word of mouth]
 
 ### Data Sources
-<!-- List any data files the advisor can analyze -->
-- Stripe dashboard exports in `data/stripe/`
-- Google Analytics exports in `data/analytics/`
-- Custom metrics in `data/metrics.csv`
+<!-- List the location and expected update cadence for every source. -->
+- **Revenue:** Stripe exports in `data/stripe/` — weekly
+- **Traffic:** Google Analytics exports in `data/analytics/` — weekly
+- **Product:** Custom metrics in `data/metrics.csv` — daily
+- **Costs:** unavailable — expected monthly when bookkeeping export is added
 ```
 
 ## Tips
@@ -61,3 +62,5 @@ Add this section to your project's CLAUDE.md. The business advisor reads it at e
 - **Update regularly.** Stale context = stale advice. Update after major changes.
 - **Include constraints.** Budget limits, time constraints, and team size shape strategy.
 - **Mention what you've tried.** Helps avoid recommending things that already failed.
+- **Name the source and cadence.** Unknown stays unknown; never use zero as a
+  placeholder for missing data.

@@ -1,47 +1,139 @@
 #!/usr/bin/env bash
-# Run a structured business review session with the AI CEO
-# Usage: bin/business-review [--quick]
+# Run a structured AI CEO review with Codex or Claude Code.
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+RUNTIME_REQUEST="auto"
+REVIEW_MODE="full"
 
-# Check agent exists
-if [ ! -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ]; then
-  echo "Error: No business-advisor agent found."
-  echo "Run bin/setup first, or copy claude-agents/business-advisor.md to .claude/agents/"
-  exit 1
+usage() {
+  cat <<'USAGE'
+Usage: bin/business-review [--quick] [--runtime auto|codex|claude]
+
+The configured runtime in .ai-ceo/runtime is used by default. Without a
+configuration, the launcher detects an installed advisor and executable,
+preferring Codex when both complete installations are available.
+USAGE
+}
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --quick)
+      REVIEW_MODE="quick"
+      shift
+      ;;
+    --runtime)
+      if [ "$#" -lt 2 ]; then
+        echo "Error: --runtime requires auto, codex, or claude." >&2
+        exit 2
+      fi
+      RUNTIME_REQUEST="$2"
+      shift 2
+      ;;
+    --help|-h)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Error: Unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+case "$RUNTIME_REQUEST" in
+  auto|codex|claude) ;;
+  *)
+    echo "Error: Unsupported runtime '$RUNTIME_REQUEST'. Use auto, codex, or claude." >&2
+    exit 2
+    ;;
+esac
+
+resolve_runtime() {
+  local configured=""
+
+  if [ "$RUNTIME_REQUEST" != "auto" ]; then
+    printf '%s\n' "$RUNTIME_REQUEST"
+    return
+  fi
+
+  if [ -f "$PROJECT_ROOT/.ai-ceo/runtime" ]; then
+    IFS= read -r configured < "$PROJECT_ROOT/.ai-ceo/runtime" || true
+    case "$configured" in
+      codex|claude)
+        printf '%s\n' "$configured"
+        return
+        ;;
+      *)
+        echo "Error: Invalid runtime in .ai-ceo/runtime: '$configured'." >&2
+        exit 1
+        ;;
+    esac
+  fi
+
+  if [ -f "$PROJECT_ROOT/.agents/skills/ai-ceo/SKILL.md" ] && command -v codex >/dev/null 2>&1; then
+    printf '%s\n' "codex"
+  elif [ -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ] && command -v claude >/dev/null 2>&1; then
+    printf '%s\n' "claude"
+  else
+    echo "Error: No configured AI CEO runtime could be detected." >&2
+    echo "Run bin/setup --runtime codex|claude first." >&2
+    exit 1
+  fi
+}
+
+RUNTIME="$(resolve_runtime)"
+
+if [ "$RUNTIME" = "codex" ]; then
+  if [ ! -f "$PROJECT_ROOT/.agents/skills/ai-ceo/SKILL.md" ]; then
+    echo "Error: No ai-ceo Codex skill found at .agents/skills/ai-ceo/SKILL.md." >&2
+    echo "Run bin/setup --runtime codex first." >&2
+    exit 1
+  fi
+  if ! command -v codex >/dev/null 2>&1; then
+    echo "Error: Codex executable not found in PATH." >&2
+    exit 1
+  fi
+else
+  if [ ! -f "$PROJECT_ROOT/.claude/agents/business-advisor.md" ]; then
+    echo "Error: No Claude business-advisor agent found." >&2
+    echo "Run bin/setup --runtime claude first." >&2
+    exit 1
+  fi
+  if ! command -v claude >/dev/null 2>&1; then
+    echo "Error: Claude executable not found in PATH." >&2
+    exit 1
+  fi
 fi
 
-REVIEW_DATE=$(date +%Y-%m-%d)
+REVIEW_DATE="$(date +%Y-%m-%d)"
 REVIEW_DIR="$PROJECT_ROOT/state/reviews"
 mkdir -p "$REVIEW_DIR"
 
-if [ "$1" = "--quick" ]; then
-  PROMPT="Quick business check-in. Read state/business_state.yml, scan for changes since last session (git log), and give a 5-line status update with the single most important next action."
+if [ "$REVIEW_MODE" = "quick" ]; then
+  BASE_PROMPT="Run a quick business check-in. Read state/business_state.yml, inspect git history since the last session, report evidence gaps, and give a five-line status update with the single most important next action. Do not append a full-review decision record."
 else
-  PROMPT="Run a full business review session. Follow the standard review flow:
-1. Read state/business_state.yml for previous context
-2. Check git log for recent changes
-3. Read CLAUDE.md for business context
-4. Analyze current state vs. previous session
-5. Provide structured review output (metrics, what's working, priorities)
-6. Update state/business_state.yml with new observations
-7. Update state/memory/ceo.md with session log entry
-
-Save the review to state/reviews/${REVIEW_DATE}.md"
+  BASE_PROMPT="Run a full business review. Follow the installed advisor protocol. Read state/business_state.yml and state/memory/ceo.md, inspect git history and the runtime business context, declare availability and freshness for every expected evidence source, and do not treat unavailable data as zero. Produce the full structured review with exactly one CONTINUE, CHANGE, KILL, or LAUNCH decision including outcome, owner, time horizon, success measure, and stop condition. Update state/business_state.yml and state/memory/ceo.md, append exactly one decision record, and save the review to state/reviews/${REVIEW_DATE}.md."
 fi
 
-echo "Starting business review for $REVIEW_DATE..."
+echo "Starting $REVIEW_MODE business review for $REVIEW_DATE with $RUNTIME..."
 echo ""
 
-# Run the agent
-claude --agent business-advisor --print "$PROMPT"
+cd "$PROJECT_ROOT"
+if [ "$RUNTIME" = "codex" ]; then
+  codex exec --sandbox workspace-write "\$ai-ceo $BASE_PROMPT"
+else
+  claude --agent business-advisor --print "$BASE_PROMPT"
+fi
 
 echo ""
-echo "Review complete. State updated in state/business_state.yml"
-
+echo "Review complete."
+if [ "$REVIEW_MODE" = "full" ]; then
+  echo "State expected at state/business_state.yml"
+fi
 if [ -f "$REVIEW_DIR/$REVIEW_DATE.md" ]; then
   echo "Review saved to state/reviews/$REVIEW_DATE.md"
 fi

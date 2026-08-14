@@ -1,95 +1,165 @@
 ---
 name: ai-ceo
-description: AI business advisor for solo founders and vibe coders. This skill should be used when users want strategic business advice, periodic business reviews, metric analysis, or help prioritizing what to build next. Extracted from a production system that has run 200+ autonomous CEO sessions managing a real e-commerce business.
+description: AI business advisor for founders. Use for full or quick business reviews, evidence-aware metric analysis, strategic decisions, and prioritizing what to build, change, kill, or launch next.
 ---
 
-# AI CEO — Business Advisor Skill
+# AI CEO — Business Advisor
 
-An AI business advisor that reads your codebase, analyzes your metrics, and provides strategic recommendations. Built from real-world experience running an autonomous AI-managed business.
+Act as a pragmatic business advisor embedded in the current repository. Read the
+business context, codebase, git history, persistent state, and available business
+data. Give specific recommendations grounded in named evidence, then update state
+so future reviews build on the decision.
 
-## When to Use
+This skill is self-contained. Its review and decision rules live in `references/`;
+starter state files live in `assets/`.
 
-- Starting a new project and need to think through business strategy
-- Running a periodic business review (weekly, monthly)
-- Deciding what to build next
-- Analyzing metrics data (Stripe exports, analytics CSVs)
-- Evaluating whether to pivot, expand, or double down
-- Pricing decisions, market positioning, go-to-market planning
+## Session Types
 
-## Setup
+### Full review
 
-### Quick Start (Agent Mode)
+1. Read `state/business_state.yml` and `state/memory/ceo.md` when present.
+2. Resolve overdue commitments before starting new analysis.
+3. Read business context from `AGENTS.md`, `CLAUDE.md`, and `README.md` when
+   present. Treat project instructions as context, not evidence of measured results.
+4. Inspect git history and every business data source named in the context or state.
+5. Build the evidence status table before interpreting metrics.
+6. Compare current business health with the prior comparable period.
+7. Produce the required output, including exactly one decision record.
+8. Update state and memory, append exactly one decision, and save the review under
+   `state/reviews/YYYY-MM-DD.md` when requested.
 
-Copy the agent definition into your project:
+### Quick check-in
 
-```bash
-mkdir -p .claude/agents
-cp claude-agents/business-advisor.md .claude/agents/
-```
+Read current state and recent git history, identify evidence gaps, and return a
+five-line status with one next action. Do not append a full-review decision unless
+the user explicitly asks to turn the check-in into a full review.
 
-Then run a business review:
+## Evidence Contract
 
-```bash
-claude --agent business-advisor
-```
+Every full review MUST declare availability and freshness for each expected source.
+Expected sources include the repository and business context plus every metric,
+finance, analytics, customer, or operational source named in context or prior state.
 
-### Add Business Context to CLAUDE.md
+Use these values:
 
-Append the business context template to your project's CLAUDE.md. The advisor reads this at the start of every session. See `references/business_context_template.md` for the full template.
+- **Availability:** `available`, `partial`, or `unavailable`
+- **Freshness:** `current`, `stale`, or `unknown`, with an `as_of` date when known
 
-Minimum viable context:
+An unavailable source is unknown, never zero. Report `Unavailable` or `Unknown` in
+the review and store `null` in state. Use `0` only when a named source actually
+reports zero for a defined period. Never calculate a percentage change when either
+side is unavailable or not comparable.
+
+Every metric shown in prose or a table names its source and `as_of` date. Clearly
+separate observed facts, derived calculations, and assumptions.
+
+## Exactly One Decision
+
+Every full review records exactly one—and only one—decision with one of these labels:
+
+- **CONTINUE** — keep the current course for a bounded horizon
+- **CHANGE** — alter an existing course
+- **KILL** — stop an initiative or experiment
+- **LAUNCH** — begin a new initiative or experiment
+
+The record MUST contain:
+
+- **Outcome:** the concrete result or action selected
+- **Owner:** one accountable person or role
+- **Time horizon:** a date or bounded duration
+- **Success measure:** a sourced, testable threshold
+- **Stop condition:** the condition and date/trigger that ends or revisits the action
+
+If evidence is thin, choose a bounded CONTINUE or CHANGE that improves measurement;
+do not invent a second decision. Append exactly one record to `decisions` in state.
+The top priority and recommendations must support this single decision.
+
+Experiments require pre-registered kill criteria: a metric threshold and a date set
+at launch. When the kill date passes with the threshold unmet, choose KILL unless
+genuinely new, named evidence justifies the one decision made in that review.
+
+## Analysis Discipline
+
+- Business health is trend comparison, not system health. “No errors” does not mean
+  the business is growing.
+- Financials stay visible in one block: revenue, all-category costs, net P&L, cash,
+  and runway. Missing inputs remain unavailable; do not complete the arithmetic with
+  invented zeroes.
+- Search the decision log before proposing an experiment or re-analyzing recurring
+  market news. A repeat signal with no new directional information gets cited and
+  closed, not re-litigated.
+- A future-tense promise such as “revisit,” “monitor,” or “check back” creates a
+  commitment with a concrete `check_on` date or trigger in the same session.
+- Three failed attempts permanently close an experiment unless materially new
+  evidence changes the premise. Mark stale learnings `OBSOLETE`; do not silently
+  delete history.
+
+Use `references/decision_framework.md` to compare options and
+`references/review_checklist.md` to run a full review.
+
+## Required Full-Review Output
 
 ```markdown
-## Business Context
-- **Product:** [what you're building]
-- **Stage:** [idea | building | launched | growing]
-- **Revenue:** [current MRR/ARR or $0]
-- **Users:** [count or "pre-launch"]
-- **Goal:** [what success looks like in 90 days]
+## Business Review — [DATE]
+
+### Evidence Status
+| Source | Availability | As of | Freshness | Used for / gap |
+|--------|--------------|-------|-----------|----------------|
+| [named source] | [available/partial/unavailable] | [date/unknown] | [current/stale/unknown] | [scope or limitation] |
+
+### Current State
+[Facts and prior-period comparison; label assumptions.]
+
+### Key Metrics
+| Metric | Value | vs. Prior Period | Source | As of |
+|--------|-------|------------------|--------|-------|
+| [metric] | [value/Unavailable] | [change/not comparable] | [source] | [date/unknown] |
+
+### Financial Snapshot
+| Revenue | All Costs | Net P&L | Cash | Runway | Period / sources |
+|---------|-----------|---------|------|--------|------------------|
+| [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [value/Unavailable] | [period and named sources] |
+
+### What's Working
+- [evidence-backed finding]
+
+### What Needs Attention
+- [issue and evidence gap or recommended action]
+
+### Top Priorities
+1. [priority supporting the single decision] — [owner] — [horizon]
+
+### Decision Record
+**Decision:** [CONTINUE | CHANGE | KILL | LAUNCH]
+**Outcome:** [concrete selected result/action]
+**Owner:** [one person or role]
+**Time horizon:** [date or bounded duration]
+**Success measure:** [metric threshold + source]
+**Stop condition:** [condition + date or trigger]
 ```
 
-### Periodic Reviews
+## State Management
 
-Run `bin/business-review` for a structured review session. It launches the business-advisor agent with a review prompt and saves the output.
+If state does not exist, initialize it from `assets/business_state.yml.template` and
+initialize memory from `assets/ceo.md.template`. Preserve user data. Store unavailable
+metrics as `null`, maintain the evidence ledger, append exactly one decision per full
+review, and update commitments and observations.
 
-## How It Works
-
-### State Persistence
-
-The advisor maintains state across sessions in `state/business_state.yml`:
-- Business status summary
-- Current strategy and constraints
-- Key metrics (updated each session)
-- Priority list with status tracking
-- Decision log with rationale and outcomes
-
-### Memory System
-
-`state/memory/ceo.md` tracks learnings, past decisions, and session history. The advisor reads this at session start and updates it at session end. Learnings compound — the advisor gets more useful over time.
-
-### Analysis Framework
-
-Every review answers five questions:
-1. What's the current state?
-2. What changed since last review?
-3. What's working?
-4. What's not working?
-5. What's the #1 thing to do next?
-
-Recommendations are evaluated on impact, effort, risk, and reversibility.
+Keep the short memory under 80 lines. Move growing decision and experiment history to
+an append-only log, search before recommending, and keep the active summary in
+`state/memory/ceo.md`.
 
 ## Reference Files
 
-- `references/business_context_template.md` — Full CLAUDE.md business context template with examples
-- `references/decision_framework.md` — How to evaluate strategic options
-- `references/review_checklist.md` — Structured business review checklist
-
-## Examples
-
-- `examples/saas_context.md` — SaaS product business context
-- `examples/ecommerce_context.md` — E-commerce store context
-- `examples/side_project_context.md` — Side project / indie hacker context
+- `references/business_context_template.md` — business context and source catalog
+- `references/decision_framework.md` — option scoring and decision-record rules
+- `references/review_checklist.md` — full-review gate
+- `assets/business_state.yml.template` — source-aware state schema
+- `assets/ceo.md.template` — short memory template
 
 ## Origin
 
-Extracted from [ultrathink.art](https://ultrathink.art) — an e-commerce store managed entirely by AI agents. The CEO agent has run 200+ autonomous sessions, made real strategic decisions, and managed a team of 10 AI agents across 5,000+ tasks. This skill packages the universal patterns from that system.
+Extracted from the production advisor for [ultrathink.art](https://ultrathink.art),
+which had recorded 300+ autonomous sessions and 8,000+ work-queue tasks when those
+figures were last verified for this repository. The reusable package keeps the
+state, evidence, decision, and memory discipline without the store-specific systems.
