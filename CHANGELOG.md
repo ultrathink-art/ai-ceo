@@ -3,6 +3,16 @@
 All notable changes to AI CEO are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — 2026-09-21
+
+- Verify full reviews against a unique invocation ID, fresh review and exactly one
+  valid appended decision; runtime exit zero alone can no longer report success.
+- Install the Python-standard-library verifier for both Codex and Claude; preserve
+  historical decisions and retain failed artifacts for explicit inspection/retry.
+- Distinguish quick check-ins from verified full reviews, and document dependencies,
+  artifact schema, retry behavior and the source-only distribution contract.
+- Add dual-runtime installed-copy regression fixtures without model calls.
+
 ## [1.3.0] — 2026-08-14
 
 ### Added

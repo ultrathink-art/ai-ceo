@@ -2,6 +2,8 @@
 state/business_state.yml
 state/memory/ceo.md
 state/reviews/
+state/decisions.jsonl
+__pycache__/
 
 # Keep templates
 !state/business_state.yml.template

@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Synthetic runtime: never invokes a model or reads business data."""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+mode = os.environ.get("FIXTURE", "success")
+if mode == "runtime_failure":
+    sys.exit(23)
+prompt = sys.argv[-1]
+if "Run a quick" in prompt or mode == "missing":
+    sys.exit(0)
+review_id = re.search(r"Invocation review_id: ([\w-]+)", prompt)[1]
+review = Path("state/reviews") / (review_id + ".md")
+if mode == "stale":
+    sys.exit(0)
+header = "wrong" if mode == "wrong_header" else review_id
+body = "" if mode == "empty_review" else "\nSynthetic full review evidence."
+review.write_text(f"Review-ID: {header}{body}")
+if mode == "missing_decision":
+    sys.exit(0)
+decision = dict(review_id=review_id, decision="CONTINUE", outcome="Measure demand",
+                owner="Founder", time_horizon="Tomorrow", success_measure="One interview",
+                stop_condition="Revisit tomorrow")
+if mode == "mismatch":
+    decision["review_id"] = "old-invocation"
+if mode == "invalid_label":
+    decision["decision"] = "MAYBE"
+if mode == "missing_field":
+    del decision["owner"]
+if mode == "empty_field":
+    decision["owner"] = "   "
+if mode == "wrong_type":
+    decision["owner"] = ["Founder"]
+record = json.dumps(decision)
+if mode == "malformed":
+    record = "{invalid"
+if mode == "duplicate_key":
+    record = record[:-1] + ', "owner": "Another"}'
+if mode == "duplicate":
+    record += "\n" + record
+with Path("state/decisions.jsonl").open("w" if mode == "rewrite_history" else "a") as stream:
+    stream.write(record + "\n")

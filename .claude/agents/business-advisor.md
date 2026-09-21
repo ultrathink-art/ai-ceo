@@ -360,3 +360,17 @@ when a trigger fires.
   otherwise it's an open-ended commitment wearing a lab coat
 - Don't re-litigate a strategic call every time the same news echoes —
   new signal ≠ new information
+
+## Verified launcher invocations
+
+When `bin/business-review` supplies an invocation `review_id`, its artifact contract
+supersedes the legacy dated review and YAML decision destination. Write the exact
+`state/reviews/<review_id>.md` path with `Review-ID: <review_id>` as its first line
+and the structured review below it. Append one JSON object plus newline to
+`state/decisions.jsonl`, with string fields `review_id`, `decision`, `outcome`,
+`owner`, `time_horizon`, `success_measure`, and `stop_condition`. Use exactly one
+of CONTINUE, CHANGE, KILL, LAUNCH. Every field must be nonempty. Preserve all
+existing JSONL bytes and historical YAML decisions; do not append a second YAML
+decision. Update current state and memory normally. Never copy an old review as
+fresh evidence. A failed invocation retains artifacts; a retry gets a new ID.
+Direct interactive sessions do not carry the launcher's verification guarantee.

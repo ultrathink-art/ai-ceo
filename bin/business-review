@@ -116,13 +116,20 @@ mkdir -p "$REVIEW_DIR"
 if [ "$REVIEW_MODE" = "quick" ]; then
   BASE_PROMPT="Run a quick business check-in. Read state/business_state.yml, inspect git history since the last session, report evidence gaps, and give a five-line status update with the single most important next action. Do not append a full-review decision record."
 else
-  BASE_PROMPT="Run a full business review. Follow the installed advisor protocol. Read state/business_state.yml and state/memory/ceo.md, inspect git history and the runtime business context, declare availability and freshness for every expected evidence source, and do not treat unavailable data as zero. Produce the full structured review with exactly one CONTINUE, CHANGE, KILL, or LAUNCH decision including outcome, owner, time horizon, success measure, and stop condition. Update state/business_state.yml and state/memory/ceo.md, append exactly one decision record, and save the review to state/reviews/${REVIEW_DATE}.md."
+  BASE_PROMPT="Run a full business review. Follow the installed advisor protocol. Read state/business_state.yml and state/memory/ceo.md, inspect git history and the runtime business context, declare availability and freshness for every expected evidence source, and do not treat unavailable data as zero. Produce the full structured review with exactly one CONTINUE, CHANGE, KILL, or LAUNCH decision including outcome, owner, time horizon, success measure, and stop condition. Update state/business_state.yml and state/memory/ceo.md. Follow the invocation artifact contract below."
 fi
 
 echo "Starting $REVIEW_MODE business review for $REVIEW_DATE with $RUNTIME..."
 echo ""
 
 cd "$PROJECT_ROOT"
+if [ "$REVIEW_MODE" = "full" ]; then
+  if ! command -v python3 >/dev/null 2>&1 || [ ! -f "$PROJECT_ROOT/lib/ai-ceo/verified_review.py" ]; then
+    echo "Error: Full reviews require Python 3 and lib/ai-ceo/verified_review.py. Rerun setup." >&2
+    exit 1
+  fi
+  exec python3 "$PROJECT_ROOT/lib/ai-ceo/verified_review.py" "$RUNTIME" "$BASE_PROMPT"
+fi
 if [ "$RUNTIME" = "codex" ]; then
   codex exec --sandbox workspace-write "\$ai-ceo $BASE_PROMPT"
 else
@@ -130,10 +137,4 @@ else
 fi
 
 echo ""
-echo "Review complete."
-if [ "$REVIEW_MODE" = "full" ]; then
-  echo "State expected at state/business_state.yml"
-fi
-if [ -f "$REVIEW_DIR/$REVIEW_DATE.md" ]; then
-  echo "Review saved to state/reviews/$REVIEW_DATE.md"
-fi
+echo "Quick check-in complete (no full-review verification)."

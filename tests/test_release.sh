@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/ai-ceo-v130.XXXXXX")"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/ai-ceo-v140.XXXXXX")"
 FAKE_BIN="$TEST_ROOT/fake-bin"
 PASS_COUNT=0
 
@@ -101,8 +101,8 @@ assert_contains "$REPO_ROOT/references/decision_framework.md" "all six fields"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "revenue_monthly: null"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "availability:"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "stop_condition:"
-assert_contains "$REPO_ROOT/README.md" "Version 1.3.0"
-assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.3.0] — 2026-08-14"
+assert_contains "$REPO_ROOT/README.md" "Version 1.4.0"
+assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.4.0] — 2026-09-21"
 if grep -Eq '^(  )?(revenue_monthly|users_total|traffic_weekly): 0$' \
   "$REPO_ROOT/state/business_state.yml.template"; then
   fail "state template uses zero as an unavailable metric placeholder"
@@ -145,7 +145,8 @@ assert_contains "$CODEX_CAPTURE" '$ai-ceo Run a quick business check-in.'
 (
   cd "$CODEX_PROJECT"
   AI_CEO_TEST_CAPTURE="$CODEX_CAPTURE" PATH="$FAKE_BIN:$PATH" \
-    "$CODEX_PROJECT/bin/business-review" >/dev/null
+    "$CODEX_PROJECT/bin/business-review" >/dev/null 2>&1 && fail "accepted missing evidence"
+  :
 )
 assert_contains "$CODEX_CAPTURE" '$ai-ceo Run a full business review.'
 assert_contains "$CODEX_CAPTURE" "exactly one CONTINUE, CHANGE, KILL, or LAUNCH decision"
@@ -171,7 +172,8 @@ assert_no_file "$CLAUDE_PROJECT/.agents/skills/ai-ceo/SKILL.md"
 (
   cd "$CLAUDE_PROJECT"
   AI_CEO_TEST_CAPTURE="$CLAUDE_CAPTURE" PATH="$FAKE_BIN:$PATH" \
-    "$CLAUDE_PROJECT/bin/business-review" >/dev/null
+    "$CLAUDE_PROJECT/bin/business-review" >/dev/null 2>&1 && fail "accepted missing evidence"
+  :
 )
 assert_line "$CLAUDE_CAPTURE" "--agent"
 assert_line "$CLAUDE_CAPTURE" "business-advisor"

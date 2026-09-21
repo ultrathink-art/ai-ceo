@@ -1,6 +1,6 @@
 # AI CEO
 
-**Version 1.3.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
+**Version 1.4.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 An AI business advisor for [Codex](https://developers.openai.com/codex/) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Reads your codebase, analyzes your metrics, and gives you strategic recommendations — like having a pragmatic co-founder who never sleeps.
 
@@ -20,6 +20,9 @@ Extracted from a production system that has run **300+ autonomous CEO sessions**
   CHANGE, KILL, or LAUNCH decision with an owner and measurable stop condition
 
 ## Quick Start
+
+Requires Bash, Git, Python 3.8+ (standard library only), and the selected runtime.
+No company services or paid model calls are needed to run the tests.
 
 ### Option 1: Run the Setup Wizard
 
@@ -61,6 +64,10 @@ mkdir -p state/memory
 cp /path/to/ai-ceo/state/business_state.yml.template state/business_state.yml
 cp /path/to/ai-ceo/state/memory/ceo.md.template state/memory/ceo.md
 ```
+
+For the verified launcher, run the setup wizard after a manual advisor install.
+The wizard installs both `bin/business-review` and `lib/ai-ceo/verified_review.py`;
+copying only the advisor does not install verification.
 
 ### Run Your First Review
 
@@ -274,3 +281,32 @@ Issues and PRs welcome. This is a living project — we actively use these patte
 ## License
 
 MIT — use it however you want.
+
+## Full-review completion contract (1.4.0)
+
+`bin/business-review` now succeeds only after a zero runtime exit **and** verified
+artifacts for a random, date-prefixed invocation ID. It requires a new nonempty
+review with an exact `Review-ID` header and exactly one newly appended JSONL
+decision with the same ID. Required decision strings: `review_id`, `decision`,
+`outcome`, `owner`, `time_horizon`, `success_measure`, `stop_condition`. Decision
+must be `CONTINUE`, `CHANGE`, `KILL`, or `LAUNCH`. The append-only canonical launcher
+log is `state/decisions.jsonl`; historical YAML decisions stay intact. Old JSONL
+bytes are checked for preservation, not reinterpreted or silently repaired.
+
+Missing, empty, malformed, duplicate or mismatched artifacts fail with exit 1 and
+an inspection hint. Runtime failure status is preserved. No old same-day review
+can satisfy a new invocation. Failure leaves evidence in place; inspect it before
+retrying. Every retry creates a new ID and requires a new review and decision;
+there is no automatic retry or rollback. Run one full review at a time per project
+(concurrent appends fail closed). Quick mode reports a check-in only and does not
+verify or cite a full review. Direct interactive advisor use is unverified.
+
+Verification proves artifact identity, structure and append preservation, not the
+truth of business claims or whether every recommended action was performed.
+
+Run `bash tests/test_release.sh` and `python3 -m unittest discover -s tests -v`.
+Both use isolated fake runtimes, fresh installs and synthetic data only.
+
+Distribution is this Git repository and its source tags. There is no package
+manifest, release upload workflow, or sold ZIP for this standalone skill. The
+separately sold `rails-ai-ceo-template.zip` is not an ai-ceo release artifact.

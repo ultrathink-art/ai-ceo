@@ -121,6 +121,10 @@ confirm() {
 }
 
 RUNTIME="$(resolve_runtime)"
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "Error: Python 3 is required for full-review verification." >&2
+  exit 1
+fi
 
 echo "Project root: $PROJECT_ROOT"
 echo "Runtime: $RUNTIME"
@@ -240,6 +244,8 @@ if [ -f "$PROJECT_ROOT/bin/business-review" ]; then
   fi
 fi
 if [ "$install_launcher" -eq 1 ]; then
+  mkdir -p "$PROJECT_ROOT/lib/ai-ceo"
+  cp "$REPO_DIR/lib/verified_review.py" "$PROJECT_ROOT/lib/ai-ceo/verified_review.py"
   cp "$REPO_DIR/bin/business-review" "$PROJECT_ROOT/bin/business-review"
   chmod +x "$PROJECT_ROOT/bin/business-review"
   echo "  Installed bin/business-review"

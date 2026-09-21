@@ -163,3 +163,17 @@ Extracted from the production advisor for [ultrathink.art](https://ultrathink.ar
 which had recorded 300+ autonomous sessions and 8,000+ work-queue tasks when those
 figures were last verified for this repository. The reusable package keeps the
 state, evidence, decision, and memory discipline without the store-specific systems.
+
+## Verified launcher invocations
+
+When `bin/business-review` supplies an invocation `review_id`, its artifact contract
+supersedes the legacy dated review and YAML decision destination. Write the exact
+`state/reviews/<review_id>.md` path with `Review-ID: <review_id>` as its first line
+and the structured review below it. Append one JSON object plus newline to
+`state/decisions.jsonl`, with string fields `review_id`, `decision`, `outcome`,
+`owner`, `time_horizon`, `success_measure`, and `stop_condition`. Use exactly one
+of CONTINUE, CHANGE, KILL, LAUNCH. Every field must be nonempty. Preserve all
+existing JSONL bytes and historical YAML decisions; do not append a second YAML
+decision. Update current state and memory normally. Never copy an old review as
+fresh evidence. A failed invocation retains artifacts; a retry gets a new ID.
+Direct interactive sessions do not carry the launcher's verification guarantee.
