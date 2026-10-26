@@ -7,14 +7,19 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 RUNTIME_REQUEST="auto"
 REVIEW_MODE="full"
+REVIEW_TIMEOUT="1800"
+TIMEOUT_SPECIFIED=false
 
 usage() {
   cat <<'USAGE'
-Usage: bin/business-review [--quick] [--runtime auto|codex|claude]
+Usage: bin/business-review [--quick] [--runtime auto|codex|claude] [--timeout SECONDS]
 
 The configured runtime in .ai-ceo/runtime is used by default. Without a
 configuration, the launcher detects an installed advisor and executable,
 preferring Codex when both complete installations are available.
+Full reviews have a 1800-second runtime deadline. --timeout accepts 1..86400
+seconds and cannot be combined with --quick. Timeout exits 124; inspect retained
+artifacts before retrying.
 USAGE
 }
 
@@ -32,6 +37,15 @@ while [ "$#" -gt 0 ]; do
       RUNTIME_REQUEST="$2"
       shift 2
       ;;
+    --timeout)
+      if [ "$#" -lt 2 ]; then
+        echo "Error: --timeout requires seconds (1..86400)." >&2
+        exit 2
+      fi
+      REVIEW_TIMEOUT="$2"
+      TIMEOUT_SPECIFIED=true
+      shift 2
+      ;;
     --help|-h)
       usage
       exit 0
@@ -43,6 +57,11 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+if [ "$REVIEW_MODE" = "quick" ] && [ "$TIMEOUT_SPECIFIED" = true ]; then
+  echo "Error: --timeout applies to full reviews, not --quick." >&2
+  exit 2
+fi
 
 case "$RUNTIME_REQUEST" in
   auto|codex|claude) ;;
@@ -128,7 +147,7 @@ if [ "$REVIEW_MODE" = "full" ]; then
     echo "Error: Full reviews require Python 3 and lib/ai-ceo/verified_review.py. Rerun setup." >&2
     exit 1
   fi
-  exec python3 "$PROJECT_ROOT/lib/ai-ceo/verified_review.py" "$RUNTIME" "$BASE_PROMPT"
+  exec python3 "$PROJECT_ROOT/lib/ai-ceo/verified_review.py" "$RUNTIME" "$BASE_PROMPT" "$REVIEW_TIMEOUT"
 fi
 if [ "$RUNTIME" = "codex" ]; then
   codex exec --sandbox workspace-write "\$ai-ceo $BASE_PROMPT"

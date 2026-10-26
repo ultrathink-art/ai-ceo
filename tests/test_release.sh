@@ -3,7 +3,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/ai-ceo-v140.XXXXXX")"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/ai-ceo-v150.XXXXXX")"
 FAKE_BIN="$TEST_ROOT/fake-bin"
 PASS_COUNT=0
 
@@ -101,8 +101,8 @@ assert_contains "$REPO_ROOT/references/decision_framework.md" "all six fields"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "revenue_monthly: null"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "availability:"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "stop_condition:"
-assert_contains "$REPO_ROOT/README.md" "Version 1.4.0"
-assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.4.0] — 2026-09-21"
+assert_contains "$REPO_ROOT/README.md" "Version 1.5.0"
+assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.5.0] — 2026-10-26"
 if grep -Eq '^(  )?(revenue_monthly|users_total|traffic_weekly): 0$' \
   "$REPO_ROOT/state/business_state.yml.template"; then
   fail "state template uses zero as an unavailable metric placeholder"

@@ -4,7 +4,10 @@ import json
 import os
 from pathlib import Path
 import re
+import signal
+import subprocess
 import sys
+import time
 
 mode = os.environ.get("FIXTURE", "success")
 if mode == "runtime_failure":
@@ -43,3 +46,14 @@ if mode == "duplicate":
     record += "\n" + record
 with Path("state/decisions.jsonl").open("w" if mode == "rewrite_history" else "a") as stream:
     stream.write(record + "\n")
+if mode == "hang_with_child":
+    child = subprocess.Popen([sys.executable, "-c", (
+        "import pathlib, signal, time; "
+        "signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+        "pathlib.Path('child-ready').touch(); "
+        "time.sleep(5); pathlib.Path('orphan-wrote').touch(); time.sleep(60)"
+    )])
+    Path("runtime-pids").write_text(f"{os.getpid()} {child.pid}")
+    # Exit on TERM, leaving the child alive unless cleanup targets the group.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    time.sleep(60)

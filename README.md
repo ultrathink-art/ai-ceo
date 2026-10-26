@@ -1,6 +1,6 @@
 # AI CEO
 
-**Version 1.4.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
+**Version 1.5.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 An AI business advisor for [Codex](https://developers.openai.com/codex/) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Reads your codebase, analyzes your metrics, and gives you strategic recommendations — like having a pragmatic co-founder who never sleeps.
 
@@ -300,6 +300,26 @@ retrying. Every retry creates a new ID and requires a new review and decision;
 there is no automatic retry or rollback. Run one full review at a time per project
 (concurrent appends fail closed). Quick mode reports a check-in only and does not
 verify or cite a full review. Direct interactive advisor use is unverified.
+
+### Bounded runtime (1.5.0)
+
+Full reviews stop after **1800 seconds (30 minutes)** by default. Set a different
+deadline with `bin/business-review --timeout 600`; accepted values are integer
+seconds from 1 to 86400. Invalid values exit 2 before starting the runtime.
+This backports a lesson from unattended reviews: a stalled agent needs a deadline
+so scheduled work cannot wait indefinitely.
+
+On timeout, the launcher sends TERM to the runtime's process group, then KILL
+after a two-second cleanup grace period, and exits **124**. This includes child
+processes that remain in that group, even when the parent exits first. Deliberately
+detached processes are outside this boundary. Existing and partially written
+review/decision artifacts remain in place; timeout never reports completion,
+even if the runtime already wrote valid artifacts. Inspect them before an explicit
+retry, which receives a new review ID. There is no automatic retry.
+
+The deadline applies to full reviews on macOS/Linux, for both Codex and Claude.
+Quick check-ins keep their existing behavior without a deadline; combining
+`--quick` and `--timeout` exits 2 instead of silently ignoring the setting.
 
 Verification proves artifact identity, structure and append preservation, not the
 truth of business claims or whether every recommended action was performed.

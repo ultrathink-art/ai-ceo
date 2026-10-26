@@ -2,10 +2,21 @@
 
 import datetime
 import json
+import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
+import time
 import uuid
+
+
+class ReviewInterrupted(Exception):
+    pass
+
+
+def interrupt_review(signum, _frame):
+    raise ReviewInterrupted(signum)
 
 
 def unique_object(pairs):
@@ -17,7 +28,28 @@ def unique_object(pairs):
     return result
 
 
-def run(runtime, prompt):
+def stop_runtime(process):
+    """Stop the entire runtime group, including children that ignore SIGTERM."""
+    try:
+        os.killpg(process.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        process.wait()
+        return
+    # Do not stop cleanup when the group leader exits: its children may survive.
+    time.sleep(2)
+    try:
+        os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    process.wait()
+
+
+def run(runtime, prompt, timeout="1800"):
+    if (not timeout.isascii() or not timeout.isdecimal() or len(timeout) > 5
+            or not 1 <= int(timeout) <= 86400):
+        print("Error: --timeout requires an integer from 1 to 86400 seconds.", file=sys.stderr)
+        return 2
+    timeout = int(timeout)
     review_id = datetime.date.today().isoformat() + "-" + uuid.uuid4().hex
     review = Path("state/reviews") / (review_id + ".md")
     journal = Path("state/decisions.jsonl")
@@ -40,7 +72,23 @@ def run(runtime, prompt):
     print(f"Review invocation: {review_id}", flush=True)
     command = (["codex", "exec", "--sandbox", "workspace-write", "$ai-ceo " + prompt]
                if runtime == "codex" else ["claude", "--agent", "business-advisor", "--print", prompt])
-    status = subprocess.run(command, check=False).returncode
+    process = subprocess.Popen(command, start_new_session=True)
+    previous_term = signal.signal(signal.SIGTERM, interrupt_review)
+    try:
+        status = process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        stop_runtime(process)
+        print(f"Review runtime timed out after {timeout} seconds. No completion recorded. "
+              f"Inspect retained artifacts for {review_id} before retrying; "
+              "retry creates a new review ID. Use --timeout SECONDS to change the deadline.",
+              file=sys.stderr)
+        return 124
+    except (KeyboardInterrupt, ReviewInterrupted) as error:
+        stop_runtime(process)
+        print("Review interrupted. Inspect retained artifacts before retrying.", file=sys.stderr)
+        return 128 + (error.args[0] if isinstance(error, ReviewInterrupted) else signal.SIGINT)
+    finally:
+        signal.signal(signal.SIGTERM, previous_term)
     if status:
         return status if status > 0 else 128 - status
     if not review.is_file() or review.is_symlink():

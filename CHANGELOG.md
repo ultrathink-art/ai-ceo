@@ -3,6 +3,18 @@
 All notable changes to AI CEO are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — 2026-10-26
+
+- Bound full-review runtime execution to 30 minutes by default, with an explicit
+  `--timeout SECONDS` override (1..86400) for both Codex and Claude. This brings
+  the process-deadline discipline from unattended internal reviews into the tool.
+- On deadline expiry, terminate the runtime process group, including children
+  that ignore TERM, and exit 124 without reporting completion or retrying.
+  Retain review and decision artifacts for inspection, even if already valid.
+- Reject invalid deadlines and quick-mode deadline options before invoking an
+  agent. Add installed-copy regression coverage for timeout, descendant cleanup,
+  artifact preservation, explicit retries, and invalid arguments in both runtimes.
+
 ## [1.4.0] — 2026-09-21
 
 - Verify full reviews against a unique invocation ID, fresh review and exactly one

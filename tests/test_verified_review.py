@@ -3,8 +3,10 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import tempfile
+import time
 import unittest
 
 
@@ -35,9 +37,69 @@ class InstalledReviewTest(unittest.TestCase):
         (project / "state/decisions.jsonl").write_bytes(b'{"historical":true}\n')
         return project
 
-    def launch(self, project, mode, quick=False):
-        return subprocess.run([str(project / "bin/business-review")] + (["--quick"] if quick else []),
-                              cwd=project, env=dict(self.env, FIXTURE=mode), capture_output=True, text=True)
+    def launch(self, project, mode, quick=False, args=()):
+        return subprocess.run([str(project / "bin/business-review")] + (["--quick"] if quick else []) + list(args),
+                              cwd=project, env=dict(self.env, FIXTURE=mode), capture_output=True,
+                              text=True, timeout=15)
+
+    def test_deadline_kills_descendant_and_preserves_evidence(self):
+        for runtime in ("codex", "claude"):
+            with self.subTest(runtime=runtime):
+                project = self.install(runtime)
+                started = time.monotonic()
+                result = self.launch(project, "hang_with_child", args=("--timeout", "1"))
+                self.assertEqual(124, result.returncode, result.stdout + result.stderr)
+                self.assertLess(time.monotonic() - started, 8)
+                self.assertNotIn("Review complete.", result.stdout)
+                self.assertIn("timed out after 1 seconds", result.stderr)
+                self.assertIn("retry creates a new review ID", result.stderr)
+                self.assertTrue((project / "child-ready").exists())
+                journal = (project / "state/decisions.jsonl").read_bytes()
+                self.assertTrue(journal.startswith(b'{"historical":true}\n'))
+                decisions = [json.loads(line) for line in journal.splitlines()]
+                self.assertEqual(2, len(decisions))
+                review_id = decisions[-1]["review_id"]
+                self.assertTrue((project / "state/reviews" / (review_id + ".md")).exists())
+                # The descendant ignores TERM and would write after five seconds.
+                time.sleep(max(0, 6 - (time.monotonic() - started)))
+                self.assertFalse((project / "orphan-wrote").exists())
+                self.assertEqual(journal, (project / "state/decisions.jsonl").read_bytes())
+                retry = self.launch(project, "success", args=("--timeout", "10"))
+                self.assertEqual(0, retry.returncode, retry.stderr)
+                self.assertNotEqual(review_id, json.loads((project / "state/decisions.jsonl").read_text().splitlines()[-1])["review_id"])
+
+    def test_invalid_deadlines_never_start_runtime(self):
+        for runtime in ("codex", "claude"):
+            project = self.install(runtime)
+            journal = (project / "state/decisions.jsonl").read_bytes()
+            for value in ("0", "-1", "1.5", "nan", "inf", "86401", "9" * 100, ""):
+                with self.subTest(runtime=runtime, timeout=value):
+                    result = self.launch(project, "success", args=("--timeout", value))
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertNotIn("Review invocation:", result.stdout)
+                    self.assertEqual(journal, (project / "state/decisions.jsonl").read_bytes())
+            for args, quick in ((("--timeout",), False), (("--timeout", "1"), True)):
+                result = self.launch(project, "success", quick=quick, args=args)
+                self.assertEqual(2, result.returncode, result.stderr)
+
+    def test_termination_cleans_up_new_runtime_group(self):
+        for runtime in ("codex", "claude"):
+            with self.subTest(runtime=runtime):
+                project = self.install(runtime)
+                process = subprocess.Popen([str(project / "bin/business-review")],
+                                           cwd=project, env=dict(self.env, FIXTURE="hang_with_child"),
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                deadline = time.monotonic() + 5
+                while not (project / "child-ready").exists() and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                self.assertTrue((project / "child-ready").exists())
+                process.send_signal(signal.SIGTERM)
+                stdout, stderr = process.communicate(timeout=5)
+                self.assertEqual(143, process.returncode, stdout + stderr)
+                self.assertNotIn("Review complete.", stdout)
+                self.assertIn("Review interrupted", stderr)
+                time.sleep(4)
+                self.assertFalse((project / "orphan-wrote").exists())
 
     def test_negative_fixtures_both_fresh_installs(self):
         modes = ("missing", "stale", "empty_review", "wrong_header", "missing_decision",
