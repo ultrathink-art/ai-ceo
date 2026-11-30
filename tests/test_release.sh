@@ -101,8 +101,8 @@ assert_contains "$REPO_ROOT/references/decision_framework.md" "all six fields"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "revenue_monthly: null"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "availability:"
 assert_contains "$REPO_ROOT/state/business_state.yml.template" "stop_condition:"
-assert_contains "$REPO_ROOT/README.md" "Version 1.5.0"
-assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.5.0] — 2026-10-26"
+assert_contains "$REPO_ROOT/README.md" "Version 1.6.0"
+assert_contains "$REPO_ROOT/CHANGELOG.md" "## [1.6.0] — 2026-11-30"
 if grep -Eq '^(  )?(revenue_monthly|users_total|traffic_weekly): 0$' \
   "$REPO_ROOT/state/business_state.yml.template"; then
   fail "state template uses zero as an unavailable metric placeholder"

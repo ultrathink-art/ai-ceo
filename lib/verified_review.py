@@ -1,10 +1,12 @@
 """Portable full-review launcher and evidence verifier (Python 3 standard library)."""
 
 import datetime
+import fcntl
 import json
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 import time
@@ -37,6 +39,9 @@ def stop_runtime(process):
         return
     # Do not stop cleanup when the group leader exits: its children may survive.
     time.sleep(2)
+    # Reap an exited leader before signaling again. A zombie-only group can
+    # reject KILL with EPERM on macOS; surviving children still need group KILL.
+    process.poll()
     try:
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
@@ -50,6 +55,26 @@ def run(runtime, prompt, timeout="1800"):
         print("Error: --timeout requires an integer from 1 to 86400 seconds.", file=sys.stderr)
         return 2
     timeout = int(timeout)
+    lock_path = Path(".ai-ceo/full-review.lock")
+    lock_path.parent.mkdir(exist_ok=True)
+    # Keep the inode: deleting a lock file lets later callers lock a different
+    # inode while an existing caller still holds this one.
+    descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(descriptor, "rb") as lock:
+        if not stat.S_ISREG(os.fstat(lock.fileno()).st_mode):
+            raise ValueError("full-review lock must be a regular file")
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print("A full review is already running for this project. No runtime started. "
+                  "Wait for it to finish, inspect its result, then retry explicitly. "
+                  "Do not delete .ai-ceo/full-review.lock.", file=sys.stderr)
+            return 75
+        return run_locked(runtime, prompt, timeout)
+
+
+def run_locked(runtime, prompt, timeout):
+    """Snapshot, run and verify under one project-scoped advisory lock."""
     review_id = datetime.date.today().isoformat() + "-" + uuid.uuid4().hex
     review = Path("state/reviews") / (review_id + ".md")
     journal = Path("state/decisions.jsonl")

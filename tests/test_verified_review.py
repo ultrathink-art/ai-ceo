@@ -42,6 +42,69 @@ class InstalledReviewTest(unittest.TestCase):
                               cwd=project, env=dict(self.env, FIXTURE=mode), capture_output=True,
                               text=True, timeout=15)
 
+    def test_concurrent_full_review_refused_before_runtime_starts(self):
+        for runtime in ("codex", "claude"):
+            with self.subTest(runtime=runtime):
+                project = self.install(runtime)
+                before = (project / "state/decisions.jsonl").read_bytes()
+                first = subprocess.Popen([str(project / "bin/business-review")], cwd=project,
+                    env=dict(self.env, FIXTURE="wait_before_write"),
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                try:
+                    deadline = time.monotonic() + 5
+                    while not list(project.glob("runtime-started-*")) and time.monotonic() < deadline:
+                        time.sleep(0.02)
+                    self.assertEqual(1, len(list(project.glob("runtime-started-*"))))
+                    lock_inode = (project / ".ai-ceo/full-review.lock").stat().st_ino
+                    second = self.launch(project, "success")
+                    self.assertEqual(75, second.returncode, second.stdout + second.stderr)
+                    self.assertIn("already running", second.stderr)
+                    self.assertNotIn("Review invocation:", second.stdout)
+                    self.assertEqual(before, (project / "state/decisions.jsonl").read_bytes())
+                finally:
+                    (project / "release-runtime").touch()
+                    stdout, stderr = first.communicate(timeout=5)
+                self.assertEqual(0, first.returncode, stdout + stderr)
+                self.assertEqual(0, self.launch(project, "success").returncode)
+                self.assertEqual(3, len((project / "state/decisions.jsonl").read_text().splitlines()))
+                self.assertEqual(lock_inode, (project / ".ai-ceo/full-review.lock").stat().st_ino)
+
+    def test_separate_projects_and_interrupt_retry(self):
+        first_project = self.install("codex")
+        other_project = self.install("claude")
+        first = subprocess.Popen([str(first_project / "bin/business-review")], cwd=first_project,
+            env=dict(self.env, FIXTURE="wait_before_write"),
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 5
+            while not list(first_project.glob("runtime-started-*")) and time.monotonic() < deadline:
+                time.sleep(0.02)
+            self.assertEqual(1, len(list(first_project.glob("runtime-started-*"))))
+            self.assertEqual(0, self.launch(other_project, "success").returncode)
+        finally:
+            first.send_signal(signal.SIGINT)
+            stdout, stderr = first.communicate(timeout=5)
+        self.assertEqual(130, first.returncode, stdout + stderr)
+        self.assertEqual(0, self.launch(first_project, "success").returncode)
+
+    def test_lock_symlink_refused_without_touching_target(self):
+        project = self.install("codex")
+        target = project / "do-not-change"
+        target.write_text("preserve")
+        (project / ".ai-ceo/full-review.lock").symlink_to(target)
+        result = self.launch(project, "success")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertNotIn("Review invocation:", result.stdout)
+        self.assertEqual("preserve", target.read_text())
+
+    def test_timeout_without_descendants_releases_lock(self):
+        for runtime in ("codex", "claude"):
+            project = self.install(runtime)
+            result = self.launch(project, "wait_before_write", args=("--timeout", "1"))
+            self.assertEqual(124, result.returncode, result.stdout + result.stderr)
+            self.assertEqual(b'{"historical":true}\n', (project / "state/decisions.jsonl").read_bytes())
+            self.assertEqual(0, self.launch(project, "success").returncode)
+
     def test_deadline_kills_descendant_and_preserves_evidence(self):
         for runtime in ("codex", "claude"):
             with self.subTest(runtime=runtime):
@@ -100,6 +163,7 @@ class InstalledReviewTest(unittest.TestCase):
                 self.assertIn("Review interrupted", stderr)
                 time.sleep(4)
                 self.assertFalse((project / "orphan-wrote").exists())
+                self.assertEqual(0, self.launch(project, "success").returncode)
 
     def test_negative_fixtures_both_fresh_installs(self):
         modes = ("missing", "stale", "empty_review", "wrong_header", "missing_decision",
@@ -117,6 +181,8 @@ class InstalledReviewTest(unittest.TestCase):
                     self.assertIn("Review verification failed:", result.stderr)
                     self.assertIn("retry creates a new review ID", result.stderr)
                     self.assertEqual(state, (project / "state/business_state.yml").read_bytes())
+            (project / "state/decisions.jsonl").write_bytes(b'{"historical":true}\n')
+            self.assertEqual(0, self.launch(project, "success").returncode)
 
     def test_success_retry_quick_failure_and_reinstall(self):
         for runtime in ("codex", "claude"):
@@ -136,6 +202,7 @@ class InstalledReviewTest(unittest.TestCase):
                     self.assertEqual(code, result.returncode)
                     self.assertNotIn("Review complete.", result.stdout)
                     self.assertEqual(journal, (project / "state/decisions.jsonl").read_bytes())
+                self.assertEqual(0, self.launch(project, "success").returncode)
                 paths = ("state/business_state.yml", "state/memory/ceo.md", "state/decisions.jsonl")
                 before = {path: (project / path).read_bytes() for path in paths}
                 subprocess.run([str(ROOT / "bin/setup"), "--runtime", runtime, "--yes"],

@@ -1,6 +1,6 @@
 # AI CEO
 
-**Version 1.5.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
+**Version 1.6.0** · See [CHANGELOG.md](CHANGELOG.md) for what's new.
 
 An AI business advisor for [Codex](https://developers.openai.com/codex/) and [Claude Code](https://docs.anthropic.com/en/docs/claude-code). Reads your codebase, analyzes your metrics, and gives you strategic recommendations — like having a pragmatic co-founder who never sleeps.
 
@@ -297,9 +297,29 @@ Missing, empty, malformed, duplicate or mismatched artifacts fail with exit 1 an
 an inspection hint. Runtime failure status is preserved. No old same-day review
 can satisfy a new invocation. Failure leaves evidence in place; inspect it before
 retrying. Every retry creates a new ID and requires a new review and decision;
-there is no automatic retry or rollback. Run one full review at a time per project
-(concurrent appends fail closed). Quick mode reports a check-in only and does not
+there is no automatic retry or rollback. Quick mode reports a check-in only and does not
 verify or cite a full review. Direct interactive advisor use is unverified.
+
+### Overlapping full reviews (1.6.0)
+
+Scheduled and manual full reviews share the project's decision journal. The
+launcher now takes an exclusive advisory lock **before reading evidence or
+starting a runtime**, and holds it through artifact verification. A second full
+review in the same project exits **75**, starts no runtime and writes no review
+or decision. Wait for the active review, inspect its outcome, then retry explicitly.
+Separate projects can still run concurrently. This fixes overlapping launches
+that previously ran two agents and made the earlier review fail verification
+when it found the other invocation's appended decision.
+
+The macOS/Linux lock is automatically released on normal completion, runtime or
+verification failure, timeout, and handled INT/TERM interruption. The empty
+`.ai-ceo/full-review.lock` file remains between runs; its presence is not a stale
+lock. **Do not delete or replace it while a review is running.** Reinstalling the
+tool preserves it. The lock coordinates these full-review launchers, not direct
+interactive sessions, older installed launchers or other writers. Quick mode is
+unchanged and does not acquire this lock or append a full-review decision.
+Force-killing the launcher can release its lock without stopping its runtime;
+use INT/TERM and inspect retained processes/evidence before retrying after a crash.
 
 ### Bounded runtime (1.5.0)
 

@@ -3,6 +3,21 @@
 All notable changes to AI CEO are documented here.
 This project follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — 2026-11-30
+
+- Prevent overlapping scheduled/manual full reviews in one project from starting
+  two runtimes and invalidating each other's journal verification. Acquire a
+  project-scoped advisory lock before the evidence snapshot and retain it through
+  verification; a contender exits 75 without starting a runtime or writing evidence.
+- Release the lock after success, failure, timeout and handled interruption. Keep
+  its inode between runs so retries do not need manual stale-lock deletion.
+  Independent projects remain concurrent; quick check-ins keep their behavior.
+- Add fresh-install concurrency, retry, lifecycle, independent-project and lock
+  symlink regression coverage. Document cooperating-writer and force-kill limits.
+- Reap an exited runtime before the final cleanup signal. This avoids macOS
+  zombie-only process-group EPERM failures on childless timeouts/interruption,
+  while still killing TERM-resistant descendants in the runtime group.
+
 ## [1.5.0] — 2026-10-26
 
 - Bound full-review runtime execution to 30 minutes by default, with an explicit

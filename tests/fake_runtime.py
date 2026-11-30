@@ -16,6 +16,10 @@ prompt = sys.argv[-1]
 if "Run a quick" in prompt or mode == "missing":
     sys.exit(0)
 review_id = re.search(r"Invocation review_id: ([\w-]+)", prompt)[1]
+if mode == "wait_before_write":
+    Path("runtime-started-" + review_id).touch()
+    while not Path("release-runtime").exists():
+        time.sleep(0.02)
 review = Path("state/reviews") / (review_id + ".md")
 if mode == "stale":
     sys.exit(0)

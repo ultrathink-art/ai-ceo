@@ -20,6 +20,8 @@ preferring Codex when both complete installations are available.
 Full reviews have a 1800-second runtime deadline. --timeout accepts 1..86400
 seconds and cannot be combined with --quick. Timeout exits 124; inspect retained
 artifacts before retrying.
+Only one full review can run per project. An overlapping launch exits 75 before
+starting a runtime; wait for the active review and retry explicitly.
 USAGE
 }
 
